@@ -1,0 +1,26 @@
+import {authorizeTestFetch,clearTestBoard} from './authorized-fetch.mjs';
+import assert from 'node:assert/strict';
+const origin=process.env.TEST_ORIGIN||'http://127.0.0.1:5173';
+await authorizeTestFetch(origin);
+const roomResponse=await fetch(origin+'/api/rooms',{method:'POST'});assert.equal(roomResponse.status,201);const {id}=await roomResponse.json(),endpoint=origin+'/api/board/'+id;
+const api=async(body,status=200)=>{const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});assert.equal(r.status,status,await r.clone().text());return r.json();};
+await clearTestBoard(endpoint);
+const pts=[[[0,5],[10,0],[10,50]],[[25,8],[30,0],[45,0],[50,8],[48,16],[25,50],[52,50]],[[65,0],[90,0],[77,22],[88,25],[92,35],[87,48],[76,50],[65,46]]];
+const ink=pts.map((p,n)=>({id:'digit-'+n,commit:'source-'+n,kind:'stroke',x:350,y:330,color:'#2d50ff',size:3,brush:'pen',points:p.map(p=>[...p,.5])}));for(const item of ink)await api({op:'put',item});
+const text={id:'printed-123',kind:'text',printed:true,x:350,y:330,w:97,h:53,text:'123',size:3,color:'#2d50ff',commit:'printed-commit'};
+const conversion={op:'batch',operationId:'saved-text-conversion',upserts:[text],removeIds:ink.map(i=>i.id),expected:[...ink.map(i=>({id:i.id,exists:true,commit:i.commit})),{id:text.id,exists:false}]};
+let snap=await api({op:'sync',client:'saved-text-check',cursor:-1});const revision=snap.room.revision;
+await api(conversion);snap=await api({op:'sync',client:'saved-text-peer',cursor:revision});assert.equal(snap.room.revision,revision+1);assert.equal(snap.items.filter(i=>!i.deleted).length,1);assert.equal(snap.items.filter(i=>i.deleted).length,3);assert.equal(snap.items.find(i=>i.id===text.id).printed,true);assert.equal(snap.items.find(i=>i.id===text.id).size,3);
+const changed={...text,text:'124',commit:'manually-edited'};await api({op:'put',item:changed});await api(conversion);snap=await api({op:'sync',client:'saved-text-peer',cursor:-1});assert.equal(snap.items.find(i=>i.id===text.id).text,'124','Retry must not overwrite later edits');
+await api({op:'batch',operationId:'undo-saved-text',upserts:ink,removeIds:[text.id],expected:[...ink.map(i=>({id:i.id,exists:false})),{id:text.id,exists:true,commit:changed.commit}]});snap=await api({op:'sync',client:'saved-text-peer',cursor:-1});assert.equal(snap.items.filter(i=>!i.deleted).length,3);
+await api({op:'put',item:{...ink[0],commit:'remote-edit',x:400}});await api({...conversion,operationId:'stale-conversion'},409);snap=await api({op:'sync',client:'saved-text-peer',cursor:-1});assert.equal(snap.items.filter(i=>!i.deleted).length,3,'Conflict leaves source intact');assert.equal(snap.items.find(i=>i.id===ink[0].id).x,400);
+
+const formula={...text,id:'fraction',math:true,text:'\\frac{1}{2}',calligraphy:true};
+await api({op:'put',item:formula});
+const board=await api({op:'sync',client:'formula-peer',cursor:-1});
+const saved=board.items.find(item=>item.id===formula.id);
+assert.equal(saved.math,true);
+assert.equal(saved.calligraphy,true);
+assert.equal(saved.text,formula.text);
+await api({op:'put',item:{id:'unsafe-formula',kind:'text',printed:true,math:true,x:0,y:0,w:100,h:100,size:3,color:'#2d50ff',text:'\\href{https://example.com}{x}'}},400);
+console.log('PASS: saved lettering and formulas survive sync, edits and retries.');

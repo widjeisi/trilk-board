@@ -1,0 +1,193 @@
+.board-settings {
+  position: absolute;
+  bottom: 18px;
+  left: 22px;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  border-radius: 12px;
+}
+.board-settings svg,
+.settings-modal h2 svg {
+  color: var(--accent-text);
+}
+.board-settings:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.settings-modal.modal {
+  width: 440px;
+  padding: 26px 28px;
+}
+.settings-modal.modal h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 21px;
+  letter-spacing: -0.4px;
+  margin: 0 0 26px;
+}
+.settings-modal h3 {
+  font-size: 11px;
+  letter-spacing: 0.6px;
+  font-weight: 650;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 15px;
+}
+.settings-modal .toggle-row {
+  margin: 16px 0;
+  gap: 12px;
+  color: var(--secondary);
+}
+.settings-modal .toggle-row > span {
+  flex: 1;
+  gap: 3px;
+}
+.settings-modal .toggle-row b,
+.settings-modal .range-label label {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-modal .toggle-row small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.settings-modal .toggle-row i {
+  width: 36px;
+  height: 22px;
+  border-radius: 11px;
+  flex: none;
+}
+.settings-modal .toggle-row i:after {
+  width: 16px;
+  height: 16px;
+}
+.settings-modal .toggle-row input:checked + i:after {
+  transform: translateX(14px);
+}
+.settings-modal .range-label {
+  margin: 14px 0 10px;
+  gap: 8px;
+}
+.settings-modal .range-label b {
+  font-size: 13px;
+}
+.settings-modal .range-input {
+  margin: 4px 0 8px;
+  padding: 0;
+}
+.settings-modal .range-extents {
+  font-size: 11px;
+}
+.settings-modal .buffer-usage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--secondary);
+  font-size: 12px;
+  margin: 18px 0 7px;
+}
+.settings-modal progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  overflow: hidden;
+  border: none;
+  border-radius: 6px;
+  background: var(--track);
+  accent-color: var(--accent);
+}
+.settings-modal progress::-webkit-progress-bar {
+  background: var(--track);
+}
+.settings-modal progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.settings-modal progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.settings-modal .settings-footnote {
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  margin: 12px 0 18px;
+}
+@media (max-width: 600px) {
+  .board-settings {
+    bottom: 10px;
+    left: 10px;
+    height: 38px;
+    padding-inline: 10px;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .settings-modal.modal {
+    padding: 22px 18px;
+  }
+  .settings-modal .toggle-row {
+    gap: 8px;
+  }
+}
+@media (max-width: 355px) {
+  .board-settings {
+    font-size: 0;
+    gap: 0;
+  }
+  .settings-modal .toggle-row > svg {
+    display: none;
+  }
+}
+.settings-modal .toggle-row input {
+  cursor: pointer;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  z-index: 1;
+}
+.settings-modal .toggle-row i {
+  pointer-events: none;
+}
+
+.draft-list {
+  max-height: min(50dvh, 440px);
+  overflow: auto;
+  margin: 14px 0;
+}
+.draft-list section {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+}
+.draft-list section > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.draft-list textarea {
+  width: 100%;
+  resize: vertical;
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 10px;
+  border-radius: 6px;
+  user-select: text;
+}
+.draft-list .secondary-button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.error-banner {
+  flex-wrap: wrap;
+}

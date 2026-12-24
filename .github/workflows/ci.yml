@@ -1,0 +1,75 @@
+name: Board checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      TRILK_ROOM_EVENTS: "on"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          architecture: x64
+          cache: npm
+      - run: npm run check:source
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:server
+      - run: npm run build
+      - run: npm run test:worker
+      - name: Test first run and restart from the Windows batch file
+        if: runner.os == 'Windows'
+        run: npm run test:launcher
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium
+      - if: runner.os == 'Windows'
+        run: npx playwright install chromium
+      - run: node tests/sync-browser.mjs . reserve
+      - run: node tests/sync-browser.mjs . tools
+      - run: npm run test:panels
+      - run: npm run test:stress
+      - run: npm run test:media
+      - run: npm run test:drafts
+      - run: npm run test:windows
+      - run: npm run test:login
+      - run: npm run test:editing
+      - run: npm run test:reconnect
+        if: runner.os == 'Windows'
+      - name: Check synchronization, geometry, fills and themes
+        if: runner.os == 'Linux'
+        run: |
+          npm run test:sync
+          npm run test:triangles
+          npm run test:marks
+          npm run test:fill
+          npm run test:themes
+      - name: Check hotkeys and pen input in Microsoft Edge
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TRILK_BROWSER_CHANNEL: msedge
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe") -and
+              !(Test-Path "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe")) {
+            npx playwright install msedge
+          }
+          npm run test:windows

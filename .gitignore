@@ -1,0 +1,42 @@
+# Dependencies, builds and local tools
+/node_modules/
+/dist/
+/.next/
+/.vinext/
+/out/
+/.trilk/
+/.wrangler/
+next-env.d.ts
+*.tsbuildinfo
+
+# Credentials and local board data
+.env*
+.dev.vars*
+!.dev.vars.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.db
+*.db-*
+/local-data/
+/local.json
+*-drafts-*.json
+
+# Tests, logs and exports
+/coverage/
+/tests/qa-room.json
+/test-results/
+/playwright-report/
+/tmp/
+/output/
+/outputs/
+/work/
+/.agents/
+*.log
+*.zip
+*.tgz
+.DS_Store

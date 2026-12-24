@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {authorizeTestFetch} from './authorized-fetch.mjs';
+import {makeGeometry,cleanGeometry} from '../lib/geometry.ts';
+const origin=process.env.BOARD_TEST_ORIGIN||'http://127.0.0.1:5173';await authorizeTestFetch(origin);
+const post=async(path,body)=>{const r=await fetch(origin+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json();assert.ok(r.ok,JSON.stringify(data));return data;};
+const {id:room}=await post('/api/rooms',{}),path='/api/board/'+room;
+const initial=await post(path,{op:'sync',client:crypto.randomUUID(),cursor:-1});for(const item of initial.items.filter(i=>!i.deleted))await post(path,{op:'delete',itemId:item.id});
+const circle={...makeGeometry('circle',[900,310],[1015,310]),color:'#2d50ff',commit:crypto.randomUUID()};
+const triangle={...makeGeometry('triangle-right',[520,215],[760,430]),color:'#15233f',commit:crypto.randomUUID()};
+for(const item of [circle,triangle])await post(path,{op:'put',item});
+for(const type of ['center','radius','diameter']){const item={...makeGeometry(type,[0,0],[1,1]),geometry:cleanGeometry({type,handles:[[995,245]],parents:[{itemId:circle.id}]}),commit:crypto.randomUUID()};await post(path,{op:'put',item});}
+const angle={...makeGeometry('angle',[0,0],[1,1]),geometry:cleanGeometry({type:'angle',handles:[[0,0],[0,0],[0,0]],refs:[{itemId:triangle.id,vertex:1},{itemId:triangle.id,vertex:0},{itemId:triangle.id,vertex:2}]}),commit:crypto.randomUUID()};await post(path,{op:'put',item:angle});
+const midpoint={...makeGeometry('midpoint',[0,0],[1,1]),geometry:cleanGeometry({type:'midpoint',handles:[[0,0],[0,0]],parents:[{itemId:triangle.id,edge:0}]}),commit:crypto.randomUUID()};await post(path,{op:'put',item:midpoint});
+const source={id:crypto.randomUUID(),commit:crypto.randomUUID(),kind:'stroke',x:0,y:0,color:'#2d50ff',size:3,points:[[0,0,.5],[100,100,.5]]};await post(path,{op:'put',item:source});
+const shape={...makeGeometry('square',[50,50],[150,150]),commit:crypto.randomUUID()};
+const batch={op:'batch',operationId:crypto.randomUUID(),upserts:[shape],removeIds:[source.id],expected:[{id:shape.id,exists:false},{id:source.id,exists:true,commit:source.commit}]};await post(path,batch);await post(path,batch);
+let sync=await post(path,{op:'sync',client:crypto.randomUUID(),cursor:-1});assert.equal(sync.items.filter(i=>!i.deleted&&[source.id,shape.id].includes(i.id)).length,1);assert.equal(sync.items.find(i=>i.id===shape.id).geometry.type,'square');
+await post(path,{op:'batch',operationId:crypto.randomUUID(),upserts:[source],removeIds:[shape.id],expected:[{id:source.id,exists:false},{id:shape.id,exists:true,commit:shape.commit}]});
+sync=await post(path,{op:'sync',client:crypto.randomUUID(),cursor:-1});assert.equal(sync.items.filter(i=>!i.deleted&&[source.id,shape.id].includes(i.id)).length,1);assert.ok(sync.items.find(i=>i.id===source.id&&!i.deleted));
+await post(path,{op:'delete',itemId:source.id});
+const bad={...circle,id:crypto.randomUUID()};bad.geometry={type:'center',handles:[[0,0]],parents:[{itemId:bad.id}]};const reject=await fetch(origin+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'put',item:bad})});assert.equal(reject.status,400);
+writeFileSync('work/geometry-qa-room.json',JSON.stringify({room,url:origin+'/?board='+room,circle:circle.id,triangle:triangle.id}));console.log('PASS: password-protected geometry persistence, derived refs, atomic ink/shape replacement, idempotent retry, atomic undo, self-reference rejection. QA room: '+room);

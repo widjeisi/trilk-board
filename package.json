@@ -1,0 +1,81 @@
+{
+  "name": "trilk-board",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "description": "Trilk — совместная онлайн-доска для рисования и геометрии",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/appearance.mjs tests/board-access.mjs tests/board-repairs.mjs tests/calligraphy.mjs tests/contact-input.mjs tests/shortcuts.mjs tests/language.mjs tests/core.mjs tests/drawing-tools.mjs tests/region-fill.mjs tests/freehand-recognition.mjs tests/geometry.mjs tests/construction-marks.mjs tests/saved-text.mjs tests/mutation-queue.mjs tests/selection.mjs tests/smart-geometry.mjs tests/linked-constructions.mjs tests/writing-shapes.mjs tests/smoothing.mjs tests/collaboration.mjs tests/live-sync.mjs tests/resilience.mjs tests/peer-recovery.mjs tests/delivery.mjs tests/room-recovery.mjs tests/rendering.mjs tests/transformations.mjs",
+    "test:server": "node tests/server-suites.mjs",
+    "test:worker": "node tests/sync-worker.mjs",
+    "test:windows": "node tests/sync-browser.mjs . windows",
+    "test:launcher": "node tests/launcher.mjs",
+    "test:extended": "npm test && npm run test:server && npm run test:drafts && npm run test:media && npm run test:stress",
+    "test:media": "node tests/sync-browser.mjs . media",
+    "test:stress": "node tests/sync-browser.mjs . stress",
+    "test:drafts": "node tests/sync-browser.mjs . drafts",
+    "test:panels": "node tests/sync-browser.mjs . panels",
+    "test:fill": "node tests/sync-browser.mjs . fill",
+    "test:marks": "node tests/sync-browser.mjs . marks && node tests/sync-browser.mjs . equality",
+    "test:triangles": "node tests/sync-browser.mjs . triangles",
+    "test:themes": "node tests/sync-browser.mjs . themes",
+    "test:login": "node tests/sync-browser.mjs . login && node tests/sync-browser.mjs . language",
+    "test:editing": "node tests/sync-browser.mjs . editing && node tests/sync-browser.mjs . notes && node tests/sync-browser.mjs . recovery",
+    "test:reconnect": "node tests/sync-browser.mjs . reconnect",
+    "test:rtc": "node tests/sync-browser.mjs . rtc",
+    "test:sync": "node tests/sync-browser.mjs . auto && node tests/sync-browser.mjs . stream && npm run test:browser && npm run test:reconnect",
+    "test:browser": "node tests/sync-browser.mjs . poll",
+    "check:source": "node scripts/check-source-files.mjs",
+    "typecheck": "tsc --noEmit --incremental false",
+    "setup:local": "node scripts/setup-local.mjs",
+    "db:local": "wrangler d1 migrations apply DB --local --config wrangler.local.jsonc --persist-to .wrangler/state",
+    "dev": "vinext dev --port 5173",
+    "build": "vinext build",
+    "start": "node scripts/start-local.mjs",
+    "lint": "eslint .",
+    "db:generate": "drizzle-kit generate"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.2",
+    "lucide-react": "^1.31.0",
+    "next": "16.3.4",
+    "prosemirror-commands": "^1.7.2",
+    "prosemirror-history": "^1.5.3",
+    "prosemirror-keymap": "^1.2.3",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-view": "^1.44.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.37.1",
+    "@cloudflare/workers-types": "4.20260515.1",
+    "@tailwindcss/postcss": "4.2.1",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@vitejs/plugin-react": "6.0.2",
+    "@vitejs/plugin-rsc": "0.5.26",
+    "drizzle-kit": "0.31.10",
+    "esbuild": "0.28.0",
+    "eslint": "9.39.4",
+    "eslint-config-next": "16.3.4",
+    "miniflare": "4.20260515.0",
+    "playwright": "1.62.1",
+    "react-server-dom-webpack": "19.2.6",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vinext": "1.0.0-beta.5",
+    "vite": "8.0.13",
+    "wrangler": "4.92.0"
+  },
+  "type": "module",
+  "overrides": {
+    "miniflare": {
+      "sharp": "0.35.4"
+    }
+  }
+}

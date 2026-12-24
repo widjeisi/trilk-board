@@ -1,0 +1,170 @@
+.construction-guide {
+  position: absolute;
+  top: calc(var(--topbar-height) + 12px);
+  left: calc(50% + 165px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: min(510px, calc(100vw - 390px));
+  padding: 10px 12px;
+  border-radius: 14px;
+  z-index: 15;
+  pointer-events: none;
+}
+.construction-guide button {
+  pointer-events: auto;
+}
+.construction-guide .construction-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-radius: 10px;
+  flex: none;
+}
+.construction-guide [role="status"] {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--secondary);
+  line-height: 1.4;
+}
+.construction-guide strong {
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 650;
+}
+.construction-guide strong span {
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.construction-guide .icon-button {
+  margin-inline: -5px;
+}
+.geometry-footer { flex-shrink: 0; }
+.triangle-error {
+  color: var(--danger);
+}
+@media (min-width: 861px) {
+  .geometry-panel {
+    top: calc(var(--topbar-height) + 12px);
+    bottom: 96px;
+    max-height: calc(100dvh - var(--topbar-height) - 108px);
+  }
+  .geometry-body {
+    max-height: none;
+  }
+}
+.toast {
+  pointer-events: none;
+}
+@media (max-width: 860px) {
+  .construction-guide {
+    left: 50%;
+    max-width: min(456px, calc(100vw - 20px));
+    gap: 9px;
+  }
+}
+@media (max-width: 600px) {
+  .construction-guide {
+    top: calc(var(--topbar-height) + 7px);
+    left: 62px;
+    transform: none;
+    max-width: calc(100vw - 72px);
+    padding: 9px;
+    gap: 7px;
+  }
+  .construction-guide .construction-icon {
+    display: none;
+  }
+  .construction-guide [role="status"] {
+    font-size: 11px;
+  }
+  .construction-guide strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 385px) {
+  .construction-guide {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .construction-guide .icon-button:last-child {
+    grid-area: 1 / 2;
+  }
+  .construction-guide button:not(:last-child) {
+    grid-area: 2 / 1 / auto / 3;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+.geometry-overlays {
+  display: contents;
+}
+@media (min-width: 601px) and (max-width: 860px) {
+  .geometry-overlays:has(.geometry-panel) .construction-guide {
+    left: 352px;
+    max-width: calc(100vw - 364px);
+    transform: none;
+  }
+}
+@media (min-width: 601px) and (max-width: 735px) {
+  .geometry-overlays:has(.geometry-panel) .construction-icon { display: none; }
+  .geometry-overlays:has(.geometry-panel) .construction-guide { flex-wrap: wrap; }
+}
+@media (max-width: 600px) {
+  /* Keep the guide clear of the side panel, including when its text wraps. */
+  .geometry-overlays:has(.geometry-panel):has(.construction-guide) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: absolute;
+    inset: calc(var(--topbar-height) + 7px) 12px 68px 64px;
+    z-index: 16;
+    pointer-events: none;
+  }
+  .geometry-overlays:has(.geometry-panel) .construction-guide {
+    position: static;
+    order: -1;
+    max-width: 100%;
+    flex-shrink: 0;
+  }
+  .geometry-overlays:has(.construction-guide) .geometry-panel {
+    position: static;
+    min-height: 0;
+    height: calc(100dvh - 222px);
+    pointer-events: auto;
+  }
+}
+@media (max-height: 550px) {
+  .geometry-panel {
+    top: calc(var(--topbar-height) + 8px);
+    bottom: 60px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .geometry-panel .geometry-body {
+    flex: 1 0 95px;
+    max-height: none;
+  }
+  .geometry-panel .geometry-footer {
+    flex-shrink: 0;
+  }
+}
+
+.geometry-tabs { margin-inline: 9px; gap: 1px; }
+.geometry-tabs button { font-size: 11.5px; padding: 8px 3px; flex: 1 0 auto; }
+@media(max-width:900px){
+  .geometry-tabs button {font-size:10.5px;}
+}
+@media(max-width:365px){
+  .geometry-tabs button {padding-inline:2px;}
+  .geo-colors {gap:3px;}
+  .geo-widths>button {width:18px;}
+  .geometry-style {gap:5px;padding:8px;}
+}

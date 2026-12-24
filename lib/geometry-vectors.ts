@@ -1,0 +1,11 @@
+import type { XY } from "./geometry";
+export const EPS=1e-7;
+export const add=(a:XY,b:XY):XY=>[a[0]+b[0],a[1]+b[1]];
+export const sub=(a:XY,b:XY):XY=>[a[0]-b[0],a[1]-b[1]];
+export const mul=(a:XY,s:number):XY=>[a[0]*s,a[1]*s];
+export const dot=(a:XY,b:XY)=>a[0]*b[0]+a[1]*b[1];
+export const cross=(a:XY,b:XY)=>a[0]*b[1]-a[1]*b[0];
+export const norm=(a:XY)=>Math.hypot(a[0],a[1]);
+export const unit=(a:XY):XY=>{const length=norm(a);return length>EPS?mul(a,1/length):[1,0]};
+export const perp=(a:XY):XY=>[-a[1],a[0]];
+export const mid=(a:XY,b:XY)=>mul(add(a,b),.5);

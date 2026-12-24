@@ -1,0 +1,4 @@
+# Run npm run setup:local in a clean checkout to generate .dev.vars.
+# Never put live values in this example file.
+BOARD_PASSWORD_HASH=
+BOARD_SESSION_SECRET=

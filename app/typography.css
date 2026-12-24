@@ -1,0 +1,196 @@
+/* Golos Text, SIL OFL 1.1. The UI and the drawing surface have different metrics. */
+@font-face {
+  font-family: "Golos Text";
+  src: url("./fonts/golos-text-cyrillic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Golos Text";
+  src: url("./fonts/golos-text-latin.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+:root {
+  --ui-font: "Golos Text", "Segoe UI", system-ui, sans-serif;
+  --ui-caption: .75rem;
+  --ui-label: .8125rem;
+  --ui-text: .875rem;
+  --ui-medium: 510;
+  --ui-semibold: 590;
+}
+.access-page, .board-app, .appearance-dialog {
+  font-family: var(--ui-font);
+  font-size: var(--ui-text);
+  line-height: 1.4;
+  font-kerning: normal;
+}
+/* A different font here would also change saved text bounds and PNG exports. */
+.board-surface { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; line-height: 1.5 }
+.remote-cursor span { font-family: var(--ui-font); font-size: var(--ui-caption) }
+:is(.brand, .access-brand) b {
+  font-size: 1.5rem;
+  font-weight: 560;
+  letter-spacing: -.04em;
+  line-height: 1;
+}
+.access-brand b { font-size: 1.75rem }
+.brand { margin-right: 4px }
+
+.access-card h1, .modal h2, .settings-modal.modal h2, .appearance-dialog h2 {
+  font-size: 1.5rem;
+  font-weight: 610;
+  letter-spacing: -.028em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.access-card h1 { font-size: 1.875rem; margin-bottom: 24px }
+.appearance-dialog h2 { font-size: 1.125rem }
+.settings-modal.modal h2 { font-size: 1.375rem }
+.modal > p {
+  font-size: var(--ui-text);
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.board-menu > p, .settings-modal h3,
+.geometry-body h3 {
+  text-transform: none;
+  font-size: var(--ui-caption);
+  font-weight: var(--ui-medium);
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+.access-card label, .field-label, .appearance-dialog legend {
+  font-size: var(--ui-label);
+  font-weight: var(--ui-medium);
+  color: var(--ink);
+}
+.access-field input, .text-input { font-size: .9375rem }
+.access-field input::placeholder { font-size: var(--ui-text) }
+.access-error, .access-loading, .share-link input, .toast, .error-banner { font-size: var(--ui-label) }
+.access-note, .people-list, .people-list > span:last-child, .help-cards p,
+.settings-modal .toggle-row small, .settings-modal .settings-footnote, .settings-modal .buffer-usage {
+  font-size: var(--ui-caption);
+  line-height: 1.48;
+}
+:is(.primary-button, .secondary-button, .access-submit, .board-settings) {
+  font-size: var(--ui-text);
+  font-weight: var(--ui-medium);
+}
+.help-cards b, .settings-modal .toggle-row b, .settings-modal .range-label label {
+  font-weight: var(--ui-semibold);
+  font-size: var(--ui-text);
+}
+.shortcut-grid > span, .settings-modal .range-extents { font-size: var(--ui-caption) }
+.shortcut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+kbd, .tool-tooltip kbd {
+  font: var(--ui-medium) .6875rem/1 var(--ui-font);
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.range-label, .range-extents, .buffer-usage, .zoom-value, .fill-opacity, .stroke-options {
+  font-variant-numeric: tabular-nums;
+}
+
+.topbar { line-height: 1.25rem }
+.topbar :is(.brand b, .board-title > span, .writing-toggle > span, .save-status > span,
+  .realtime-badge > span, .share-button > span) {
+  text-box: trim-both cap alphabetic;
+}
+/* Leave room for accents and descenders inside the clipped title. */
+.board-title > span { padding-block: .25em }
+.board-title { font-size: var(--ui-text); font-weight: var(--ui-semibold); letter-spacing: -.012em; gap: 8px }
+.board-title > svg { flex: none }
+.topbar .save-status, .writing-toggle, .realtime-badge { font-size: var(--ui-caption) }
+.share-button, .appearance-dialog footer button, .board-menu > button, .surface-options button {
+  font-size: var(--ui-label);
+  font-weight: var(--ui-medium);
+}
+.board-menu > button { font-weight: 450; line-height: 1.35 }
+.avatars .avatar { font-size: .6875rem; font-weight: var(--ui-semibold) }
+.tool-tooltip, .zoom-controls .zoom-value, .selected-geometry-name, .selection-count,
+.fill-label, .fill-opacity button, .fill-hint, .stroke-options > span {
+  font-size: var(--ui-caption);
+  line-height: 1.35;
+}
+.pen-options-title, .geometry-header > b, .writing-heading b {
+  font-size: var(--ui-text);
+  font-weight: var(--ui-semibold);
+  letter-spacing: -.012em;
+}
+.pen-options-title .pencil-badge, .calligraphy-toggle small {
+  font-size: .6875rem;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: normal;
+}
+.calligraphy-toggle b,
+.construction-guide [role="status"], .geo-auto-shapes {
+  font-size: var(--ui-label);
+  line-height: 1.4;
+}
+.writing-mode-switch b, .construction-guide strong {
+  font-size: var(--ui-text);
+  font-weight: var(--ui-medium);
+  line-height: 1.32;
+}
+.writing-mode-switch small, .writing-caption {
+  font-size: var(--ui-caption);
+  font-weight: 400;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.writing-panel.writing-modes {
+  width: min(332px, calc(100vw - 20px));
+  max-height: calc(100dvh - var(--topbar-height) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.writing-switches { margin-top: 12px }
+.writing-mode-switch > :is(svg,i), .calligraphy-toggle > i { flex: none }
+.writing-mode-switch > span { min-width: 0 }
+.geometry-tabs button { font-size: var(--ui-label); font-weight: var(--ui-medium) }
+.geometry-header > span { font-size: .6875rem; line-height: 1.25 }
+.geometry-body h3 { font-weight: var(--ui-medium); margin-bottom: 7px }
+.geo-tile > span {
+  font-size: .6875rem;
+  font-weight: 450;
+  letter-spacing: -.01em;
+  line-height: 1.24;
+  hyphens: auto;
+}
+.geo-tile:not(.chosen) > span { color: var(--secondary) }
+.geo-tile > svg { flex: none }
+.geometry-grid { align-items: stretch }
+.geometry-grid.long-labels { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.long-labels .geo-tile { gap: 5px; min-height: 60px }
+.long-labels .geo-tile > span { hyphens: manual; overflow-wrap: break-word }
+@media (max-width: 370px) {
+  .long-labels .geo-tile > span { hyphens: auto }
+}
+@media (max-width: 900px) {
+  .board-title, .board-settings { font-size: var(--ui-label) }
+  .geometry-header { gap: 6px }
+  .geometry-header > span { font-size: .625rem }
+}
+@media (max-width: 600px) {
+  .brand b { font-size: 1.25rem }
+  .access-card h1 { font-size: 1.625rem }
+  .modal h2 { font-size: 1.3125rem }
+  .access-field input, .text-input { font-size: 1rem }
+  .help-cards { grid-template-columns: 1fr }
+  .toast { overflow-wrap: anywhere }
+}
+@media (max-width: 370px) {
+  .geometry-header > span { display: none }
+  .geometry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .shortcut-grid { grid-template-columns: 1fr }
+}
+@media (max-width: 355px) {
+  .board-settings { font-size: 0 }
+}

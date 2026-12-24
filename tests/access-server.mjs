@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+const sessionCookie=response=>response.headers.getSetCookie().find(value=>/^(?:__Host-)?trilk-access=/.test(value));
+const origin=process.env.TEST_ORIGIN||'http://127.0.0.1:5173';
+async function readPassword(){if(process.env.BOARD_TEST_PASSWORD)return process.env.BOARD_TEST_PASSWORD;if(!process.stdin.isTTY)throw Error('Set BOARD_TEST_PASSWORD or use hidden terminal input');process.stdin.setRawMode(true);process.stdin.resume();process.stdout.write('Ready for password (input hidden).\n');return new Promise(resolve=>{let input='';process.stdin.on('data',chunk=>{input+=chunk.toString();if(!input.includes('\n'))return;process.stdin.pause();process.stdin.setRawMode(false);resolve(input.slice(0,input.indexOf('\n')).replace(/\r$/,''));});});}
+const password=await readPassword(),json=(body,cookie)=>({method:'POST',headers:{'Content-Type':'application/json',...(cookie?{cookie}:{})},body:JSON.stringify(body)});
+let r=await fetch(origin+'/api/access');assert.equal(r.status,200);assert.equal((await r.json()).authorized,false);
+for(const [path,method]of [['/api/rooms','POST'],['/api/board/'+'a'.repeat(32),'POST'],['/api/board/'+'a'.repeat(32)+'/stroke','POST'],['/api/board/'+'a'.repeat(32)+'/assets','POST'],['/api/board/'+'a'.repeat(32)+'/assets/'+'b'.repeat(32),'GET']]){const denied=await fetch(origin+path,{method,...(method==='POST'?{body:'{}'}:{})});assert.equal(denied.status,401,path);assert.equal((await denied.json()).code,'BOARD_PASSWORD_REQUIRED');}
+r=await fetch(origin+'/api/access',json({password:'wrong-password'}));assert.equal(r.status,401);assert.ok(!sessionCookie(r),'Wrong password must not create a board session');
+r=await fetch(origin+'/api/access',json({password}));assert.equal(r.status,200,await r.clone().text());const rawCookie=sessionCookie(r);assert.ok(rawCookie?.includes('HttpOnly'));assert.ok(rawCookie.includes('SameSite=Lax'));if(origin.startsWith('https:'))assert.ok(rawCookie.includes('Secure'));const cookie=rawCookie.split(';')[0];
+r=await fetch(origin+'/api/access',{headers:{cookie}});assert.equal((await r.json()).authorized,true);
+r=await fetch(origin+'/api/rooms',json({},cookie));assert.equal(r.status,201);const {id}=await r.json();
+const api=async(body,session=cookie)=>fetch(origin+'/api/board/'+id,json(body,session));r=await api({op:'put',item:{id:'protected-note',kind:'text',x:320,y:200,color:'#15223e',size:28,text:'Доска защищена паролем',w:450,h:45}});assert.equal(r.status,200);r=await api({op:'sync',client:'access-test-peer',cursor:-1});assert.equal(r.status,200);assert.ok((await r.json()).items.some(i=>i.id==='protected-note'));
+r=await api({op:'sync',client:'anonymous-probe',cursor:-1},'');assert.equal(r.status,401);assert.ok(!(await r.text()).includes('Доска защищена'));
+r=await fetch(origin+'/api/rooms',json({},cookie.slice(0,-1)+(cookie.at(-1)==='a'?'b':'a')));assert.equal(r.status,401);
+r=await fetch(origin+'/api/access',{...json({password}),headers:{'Content-Type':'application/json',Origin:'https://example.com'}});assert.equal(r.status,403);
+r=await fetch(origin+'/api/access',{method:'DELETE',headers:{cookie}});assert.equal(r.status,200);assert.ok(sessionCookie(r)?.includes('Max-Age=0'));const cleared=sessionCookie(r).split(';')[0];r=await fetch(origin+'/api/rooms',json({},cleared));assert.equal(r.status,401);
+writeFileSync(new URL('./qa-room.json',import.meta.url),JSON.stringify({id}));console.log('PASS: access QA room '+id+'; all board APIs reject anonymous access, wrong password, signed login, authenticated data, tampering/origin rejection and logout.');

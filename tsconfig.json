@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "types": ["node", "@cloudflare/workers-types"],
+    "paths": { "@/*": ["./*"] },
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowJs": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "app/**/*.ts", "app/**/*.tsx", "db/**/*.ts", "lib/**/*.ts",
+    "worker/**/*.ts", "cloudflare-env.d.ts", "vite.config.ts", "drizzle.config.ts"
+  ]
+}

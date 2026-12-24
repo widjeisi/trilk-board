@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {MutationQueue} from '../lib/mutation-queue.ts';
+const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
+const turn=()=>new Promise(r=>setImmediate(r));
+const q=new MutationQueue(4),gate=deferred(),started=[],finished=[];let running=0,max=0;
+for(let i=0;i<9;i++)q.submit(String(i),async()=>{started.push(i);max=Math.max(max,++running);await gate.promise;running--;finished.push(i);});
+await turn();assert.equal(started.length,4);gate.resolve();await q.idle();assert.equal(max,4);assert.equal(finished.length,9);
+const order=[],slow=deferred(),clearGate=deferred();
+q.submit('same',async()=>{order.push('put');await slow.promise;order.push('put-done');});
+q.submit('same',async()=>{order.push('delete');});
+q.submit('other',async()=>{order.push('independent');});
+q.submit('*',async()=>{order.push('clear');await clearGate.promise;order.push('clear-done');},true);
+q.submit('future',async()=>{order.push('future');});
+await turn();assert.ok(order.includes('independent'));assert.ok(!order.includes('delete'));assert.ok(!order.includes('clear'));assert.ok(!order.includes('future'));
+slow.resolve();await turn();assert.ok(order.indexOf('delete')>order.indexOf('put-done'));assert.ok(order.includes('clear'));assert.ok(!order.includes('future'));
+clearGate.resolve();await q.idle();assert.ok(order.indexOf('future')>order.indexOf('clear-done'));
+await assert.rejects(q.submit('failure',async()=>{throw Error('expected');}));await q.submit('failure',async()=>{});await q.idle();
+console.log('PASS: four concurrent saves, independent progress, per-object order, clear barrier, failure recovery.');

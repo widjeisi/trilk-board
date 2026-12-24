@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {oldestToRemove,drawStroke,seedItems} from '../lib/board.ts';
+import {RemoteInk,RealtimeInk} from '../lib/realtime.ts';
+import {completeStroke,encodeStroke,decodeStroke,strokeFrames,StrokeAssembler,MAX_STROKE_POINTS} from '../lib/stroke-codec.ts';
+const strokes=[{id:'new',points:800,created:3},{id:'old',points:800,created:1},{id:'middle',points:800,created:2},{id:'note',points:1,created:0}];
+assert.deepEqual(oldestToRemove(strokes,1600),['note','old']);assert.deepEqual(oldestToRemove(strokes,800),['note','old','middle']);assert.deepEqual(oldestToRemove(strokes,2400),['note']);assert.deepEqual(oldestToRemove(strokes,2401),[]);
+const pts=Array.from({length:200},(_,i)=>[i,Math.sin(i/20)*20,.1+i/250]);
+const item={id:'sample',commit:'commit-1',kind:'stroke',x:125000,y:-100000,color:'#2d50ff',size:6,pressure:true,brush:'pen',points:pts};
+function rendering(i){const calls=[];const ctx={save(){},restore(){},translate(...a){calls.push(['translate',...a]);},beginPath(){},moveTo(...a){calls.push(['move',...a]);},lineTo(...a){calls.push(['line',...a]);},bezierCurveTo(...a){calls.push(['curve',...a]);},stroke(){calls.push(['stroke',this.lineWidth,this.lineCap,this.lineJoin]);},arc(...a){calls.push(['arc',...a]);},fill(){calls.push(['fill']);}};drawStroke(ctx,i);return {calls,ctx};}
+assert.deepEqual(rendering(item).calls,rendering({...item,pressure:false,points:pts.map(p=>[p[0],p[1],1])}).calls,'Pressure never changes path or width.');
+assert.equal(rendering(item).calls.filter(p=>p[0]==='stroke').length,1);
+assert.equal(rendering({...item,brush:'highlighter'}).ctx.globalAlpha,.24);
+assert.equal(rendering({...item,points:[[0,0,0]]}).calls.find(p=>p[0]==='arc')[3],3);
+const completed=completeStroke(item),encoded=encodeStroke(completed),decoded=decodeStroke(encoded);
+assert.equal(decoded.pressure,false);assert.equal(decoded.commit,item.commit);assert.equal(decoded.size,6);assert.ok(decoded.points.every(p=>p[2]===.5));
+for(const n of [0,completed.points.length-1])for(const k of [0,1])assert.ok(Math.abs(decoded.points[n][k]-completed.points[n][k])<.001);
+assert.ok(encoded.byteLength<JSON.stringify(completed).length*.6,'Binary coordinates substantially reduce payload.');
+const large={...item,id:'large',points:Array.from({length:MAX_STROKE_POINTS},(_,i)=>[i*.03125,Math.sin(i),i%2])};
+const frames=strokeFrames(encodeStroke(large),42);assert.ok(frames.length>1);assert.ok(frames.every(f=>f.byteLength<=16384));
+const incoming=new RemoteInk();for(const f of frames.slice(0,-1)){assert.equal(incoming.receiveFrame('peer',f),null);assert.equal(incoming.values().length,0,'No partial object can become visible.');}
+assert.equal(incoming.receiveFrame('peer',frames.at(-1)).item.points.length,MAX_STROKE_POINTS);assert.equal(incoming.values().length,1);
+for(const f of frames)assert.equal(incoming.receiveFrame('peer',f),null,'Duplicate transfers do not redraw.');
+incoming.acknowledge(new Map([[large.id,{...large,commit:'older'}]]));assert.equal(incoming.values().length,1,'Older persisted revisions cannot remove a newer overlay.');
+incoming.acknowledge(new Map([[large.id,large]]));assert.equal(incoming.values().length,0);
+const assembler=new StrokeAssembler();let assembled;for(const f of [...frames].reverse())assembled=assembler.receive('peer',f)||assembled;assert.equal(assembled.item.points.length,MAX_STROKE_POINTS);
+for(const f of [encoded.slice(0,-1),new ArrayBuffer(20)])assert.throws(()=>decodeStroke(f));
+const nan=encoded.slice(0),v=new DataView(nan);v.setFloat32(nan.byteLength-4,NaN,true);assert.throws(()=>decodeStroke(nan));
+const invalidFrame=frames[0].slice(0);new DataView(invalidFrame).setUint32(12,0xffffffff,true);assert.equal(new StrokeAssembler().receive('bad',invalidFrame),null);
+const long=completeStroke({...item,id:'one-continuous-object',points:Array.from({length:50000},(_,i)=>[i,Math.sin(i)*100,.9])},.3);assert.equal(long.id,'one-continuous-object');assert.ok(long.points.length<=MAX_STROKE_POINTS);assert.equal(long.points.at(-1)[0],49999);
+const legacy=new RemoteInk(),style={x:0,y:0,size:6,color:'#2d50ff',pressure:true,brush:'pen'};
+for(let offset=0;offset<pts.length;offset+=128){legacy.receive('old-peer',{type:'ink',id:'old-client',offset,points:pts.slice(offset,offset+128),style});assert.equal(legacy.values().length,0);}
+assert.equal(legacy.receive('old-peer',{type:'done',id:'old-client'}),true);assert.equal(legacy.values()[0].points.length,200);assert.ok(legacy.values()[0].points.every(p=>p[2]===.5));
+const sent=[],channel={readyState:'open',bufferedAmount:0,send(packet){sent.push(packet);}};
+const pc={createDataChannel(){return channel;},async createOffer(){return {type:'offer',sdp:'v=0'};},async setLocalDescription(d){this.localDescription=d;},close(){}};
+let changed=0;const realtime=new RealtimeInk('a',()=>{},()=>changed++,()=>{},()=>{},()=>{},()=>pc);realtime.syncPeers(['b']);
+for(let t=1;t<5000;t+=16)realtime.tick(t,[t,10,.8]);assert.equal(sent.filter(p=>p instanceof ArrayBuffer).length,0,'No drawing data is sent by animation ticks.');
+realtime.finish(large);let binary=sent.filter(p=>p instanceof ArrayBuffer);assert.equal(binary.length,frames.length,'Completed objects flush immediately without a timer.');
+const receipt=new StrokeAssembler();let got;for(const f of binary)got=receipt.receive('sender',f)||got;assert.equal(got.item.points.length,MAX_STROKE_POINTS);
+sent.length=0;channel.bufferedAmount=200000;realtime.finish({...item,id:'blocked'});assert.equal(sent.length,0);channel.bufferedAmount=0;channel.onbufferedamountlow();assert.ok(sent.some(p=>p instanceof ArrayBuffer),'Backpressure resumes on drain.');
+sent.length=0;channel.bufferedAmount=200000;realtime.finish({...item,id:'cancelled'});realtime.cancel('cancelled');channel.bufferedAmount=0;channel.onbufferedamountlow();assert.equal(sent.filter(p=>p instanceof ArrayBuffer).length,0);
+const receiveFrames=strokeFrames(encoded,999);for(const f of receiveFrames)channel.onmessage({data:f});assert.equal(changed,1);assert.equal(realtime.ink.values().length,1);
+realtime.dispose();assert.equal(seedItems().filter(i=>i.kind==='note').length,3);
+console.log('PASS: fixed width, paths, dots, binary codec '+encoded.byteLength+' B vs '+JSON.stringify(completed).length+' B JSON, atomic/reordered/deduplicated 16384-point transfer, legacy staging, validation, commit handoff, immediate sends, drain, cancellation.');
